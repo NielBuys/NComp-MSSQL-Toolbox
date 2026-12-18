@@ -11,7 +11,6 @@ object DataForm: TDataForm
     Params.Strings = (
       ''
     )
-    Password = 'h0enderm1s'
     Transaction = FromTransaction
     UserName = 'sa'
     HostName = 'localhost'
