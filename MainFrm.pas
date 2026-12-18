@@ -252,6 +252,7 @@ type
     procedure LoadCurrentScriptTab;
     procedure RenumberScriptTabCaptions;
     function CurrentScriptQuery: TSQLQuery;
+    function OpenUnknownBatch(AQuery: TSQLQuery): Boolean;
     procedure InitScriptTabs;
     procedure SaveScriptTabsConfig;
     function ShowCellContent(const ACaption, AText: String;
@@ -273,7 +274,7 @@ var
   PreviousScriptsTab: Integer;
 
 implementation
-      uses datafrm, AboutFrm, FixLinkedValuesFrm, TablesDirectoryFrm;
+      uses datafrm, AboutFrm, FixLinkedValuesFrm, TablesDirectoryFrm, DBConst;
 
 {$R *.lfm}
 
@@ -2895,7 +2896,16 @@ begin
                TSQLQuery(ScriptQuery).Open;
                RowsCountLabel.Caption := InttoStr(TSQLQuery(ScriptQuery).RecordCount);
             end
-            else If (TSQLQuery(ScriptQuery).StatementType = stUnknown) or (TSQLQuery(ScriptQuery).StatementType = stDDL) then
+            else If (TSQLQuery(ScriptQuery).StatementType = stUnknown) then
+            begin
+               TSQLQuery(ScriptQuery).Transaction.Active := false;
+               if OpenUnknownBatch(TSQLQuery(ScriptQuery)) then
+                  RowsCountLabel.Caption := InttoStr(TSQLQuery(ScriptQuery).RecordCount)
+               else
+                  showmessage('Command Execution finished');
+               TSQLQuery(ScriptQuery).Transaction.Active := true;
+            end
+            else If (TSQLQuery(ScriptQuery).StatementType = stDDL) then
             begin
                TSQLQuery(ScriptQuery).Transaction.Active := false;
                TSQLQuery(ScriptQuery).ExecSQL;
@@ -2916,6 +2926,26 @@ begin
                      ShowMessage(E.ClassName + ' ' + E.Message + ' Error executing query');
                 end;
           end;
+end;
+
+{ Runs a batch SQLdb cannot classify (one starting with DECLARE or WITH, say) as a dataset, so the
+  rows of its SELECT reach the grid: ExecSQL leaves them unread and the commit after it then fails.
+  Every driver finds out only while executing whether there is a result set, so a batch without
+  one has already run when Open raises SErrNoSelectStatement. Returns False in that case. }
+function TMainForm.OpenUnknownBatch(AQuery: TSQLQuery): Boolean;
+begin
+      Result := True;
+      try
+        AQuery.Open;
+      except
+        on E: EDatabaseError do
+        begin
+          if (E.ClassType <> EDatabaseError) or (Pos(SErrNoSelectStatement, E.Message) = 0) then
+            raise;
+          Result := False;
+        end;
+      end;
+      AQuery.SQLTransaction.Commit;
 end;
 
 procedure TMainForm.LoadCSVBtnClick(Sender: TObject);
