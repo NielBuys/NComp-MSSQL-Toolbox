@@ -3,7 +3,7 @@ Version: 2.1-2
 Section: base
 Priority: optional
 Architecture: amd64
-Depends: freetds-dev,libmysqlclient-dev,libsqlite3-0
+Depends: freetds-dev,libmysqlclient-dev,libsqlite3-0,libgtk2.0-0t64 | libgtk2.0-0
 Maintainer: Niel Buys nbuys@ncomp.co.za
 Homepage: https://www.ncomp.co.za
 Description: Various SQL Tools
