@@ -41,6 +41,11 @@ This tool provides essential SQL management and data import functionality throug
 - Optionally replace matching values in-place.
 - Useful for cleaning up or updating data in bulk.
 
+### 6. 💾 Restore Database
+- Restore a backup from **Database → Restore Database...**, to a new database or over an existing one (after a confirmation).
+- **SQL Server:** restores full backups (`.bak`). Choose which backup in the file to use and where the database files go, and optionally disconnect other users first. The server reads the file itself, so the path must exist on the server's computer.
+- **MySQL:** restores a dump (`.sql`) of one database, as made by `mysqldump`. The dump goes into the database you choose, whatever name it was made under.
+
 > **Note on database engines:** SQLite databases are single files (no server, user, or password) and do not have stored procedures or schema-stored functions, so those lists appear empty. MySQL functions are all scalar (MySQL has no table-valued functions).
 
 ---

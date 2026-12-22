@@ -31,6 +31,8 @@ type
     SaveConnectionMnu: TMenuItem;
     DeleteConnectionMnu: TMenuItem;
     ConnectionsSepMnu: TMenuItem;
+    DatabaseMnu: TMenuItem;
+    RestoreDatabaseMnu: TMenuItem;
     TablesDirectoryMenuItem: TMenuItem;
     ViewMenuItem: TMenuItem;
     ScriptSQLHeightEdt: TEdit;
@@ -188,6 +190,7 @@ type
     procedure AddPrimaryTableDetailBtnClick(Sender: TObject);
     procedure ConnecttoServerBtnClick(Sender: TObject);
     procedure SaveConnectionMnuClick(Sender: TObject);
+    procedure RestoreDatabaseMnuClick(Sender: TObject);
     procedure SQLTypeSelectChange(Sender: TObject);
     procedure BrowseDBFileBtnClick(Sender: TObject);
     procedure RefreshCSVColumnsBtnClick(Sender: TObject);
@@ -237,6 +240,7 @@ type
     procedure SavedConnectionMnuClick(Sender: TObject);
     procedure DeleteSavedConnectionMnuClick(Sender: TObject);
     procedure CloseConnections;
+    procedure ReopenConnection(const ADatabase: String);
     function GenerateQueryLine(typestr: String): String;
     function getTablePrimaryKey(TableName: String): String;
     function LoadPrimaryTable(): Boolean;
@@ -274,7 +278,8 @@ var
   PreviousScriptsTab: Integer;
 
 implementation
-      uses datafrm, AboutFrm, FixLinkedValuesFrm, TablesDirectoryFrm, DBConst;
+      uses datafrm, AboutFrm, FixLinkedValuesFrm, TablesDirectoryFrm,
+           RestoreDatabaseFrm, DBConst;
 
 {$R *.lfm}
 
@@ -646,6 +651,70 @@ begin
      end;
      CurrentFromConnection := nil;
      CurrentToConnection := nil;
+end;
+
+procedure TMainForm.RestoreDatabaseMnuClick(Sender: TObject);
+var
+    CurrentDB: String;
+    Restored: Boolean;
+begin
+     if not isDBConnected then
+     begin
+       ShowMessage('Connect to SQL server first!');
+       exit;
+     end;
+     if (DBConnectionType <> 'mssql') and (DBConnectionType <> 'mysql') then
+     begin
+       ShowMessage('Restoring a backup is only available for Microsoft SQL Server and MySQL.');
+       exit;
+     end;
+     CurrentDB := '';
+     if (FromDBCombo.ItemIndex >= 0) and (FromDBCombo.ItemIndex < FromDBCombo.Items.Count) then
+       CurrentDB := FromDBCombo.Items[FromDBCombo.ItemIndex];
+     Application.CreateForm(TRestoreDatabaseForm, RestoreDatabaseForm);
+     try
+       RestoreDatabaseForm.ConnectLike(CurrentFromConnection);
+       RestoreDatabaseForm.ShowModal;
+       Restored := RestoreDatabaseForm.RestoreStarted;
+       { A failed restore can leave the database unusable; do not select it again then. }
+       if Restored and (CurrentDB <> '') and
+          not RestoreDatabaseForm.IsDatabaseOnline(CurrentDB) then
+         CurrentDB := '';
+     finally
+       FreeAndNil(RestoreDatabaseForm);
+     end;
+     if Restored then
+       ReopenConnection(CurrentDB);
+end;
+
+{ Opens the server connection again after a restore closed it, with a fresh
+  database list, and selects ADatabase if it is given and still there. }
+procedure TMainForm.ReopenConnection(const ADatabase: String);
+begin
+     try
+       CurrentFromConnection.Close;
+       if DBConnectionType = 'mysql' then
+         CurrentFromConnection.DatabaseName := 'information_schema'
+       else
+         CurrentFromConnection.DatabaseName := '';
+       CurrentFromConnection.Open;
+       Dataform.DBQuery1.Close;
+       Dataform.DBQuery1.Open;
+     except
+       on E: Exception do
+       begin
+         CloseConnections();
+         ConnecttoServerBtn.Caption := 'Connect';
+         ShowMessage('Unable to connect to the server again. ' + E.Message);
+         exit;
+       end;
+     end;
+     LastFromDB := -1;
+     if ADatabase <> '' then
+       LastFromDB := FromDBCombo.Items.IndexOf(ADatabase);
+     FromDBCombo.ItemIndex := LastFromDB;
+     if LastFromDB >= 0 then
+       FromDBComboSelect(FromDBCombo);
 end;
 
 procedure TMainForm.setQueryConnections();

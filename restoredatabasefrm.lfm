@@ -1,0 +1,204 @@
+object RestoreDatabaseForm: TRestoreDatabaseForm
+  Left = 400
+  Height = 600
+  Top = 150
+  Width = 780
+  Caption = 'Restore Database'
+  ClientHeight = 600
+  ClientWidth = 780
+  Constraints.MinHeight = 480
+  Constraints.MinWidth = 640
+  OnCloseQuery = FormCloseQuery
+  OnCreate = FormCreate
+  OnShow = FormShow
+  Position = poMainFormCenter
+  LCLVersion = '3.6.0.0'
+  object BackupFileLbl: TLabel
+    Left = 12
+    Height = 17
+    Top = 18
+    Width = 70
+    Caption = 'Backup file:'
+  end
+  object BackupFileEdt: TEdit
+    Left = 164
+    Height = 28
+    Top = 12
+    Width = 378
+    Anchors = [akTop, akLeft, akRight]
+    AutoSize = False
+    TabOrder = 0
+    OnChange = BackupFileEdtChange
+  end
+  object BrowseBtn: TButton
+    Left = 548
+    Height = 28
+    Top = 12
+    Width = 100
+    Anchors = [akTop, akRight]
+    Caption = 'Browse...'
+    TabOrder = 1
+    OnClick = BrowseBtnClick
+  end
+  object ReadBackupBtn: TButton
+    Left = 654
+    Height = 28
+    Top = 12
+    Width = 114
+    Anchors = [akTop, akRight]
+    Caption = 'Read Backup'
+    TabOrder = 2
+    OnClick = ReadBackupBtnClick
+  end
+  object BackupFileHintLbl: TLabel
+    Left = 164
+    Height = 34
+    Top = 44
+    Width = 604
+    Anchors = [akTop, akLeft, akRight]
+    AutoSize = False
+    Caption = 'SQL Server reads this file itself. For a server on another computer, type the path as that computer sees it.'
+    WordWrap = True
+  end
+  object BackupSetLbl: TLabel
+    Left = 12
+    Height = 17
+    Top = 90
+    Width = 70
+    Caption = 'Backup:'
+  end
+  object BackupSetCombo: TComboBox
+    Left = 164
+    Height = 28
+    Top = 84
+    Width = 604
+    Anchors = [akTop, akLeft, akRight]
+    ItemHeight = 20
+    Style = csDropDownList
+    TabOrder = 3
+    OnSelect = BackupSetComboSelect
+  end
+  object TargetLbl: TLabel
+    Left = 12
+    Height = 17
+    Top = 126
+    Width = 120
+    Caption = 'Restore to database:'
+  end
+  object TargetCombo: TComboBox
+    Left = 164
+    Height = 28
+    Top = 120
+    Width = 604
+    Anchors = [akTop, akLeft, akRight]
+    ItemHeight = 20
+    TabOrder = 4
+    OnEditingDone = TargetComboEditingDone
+    OnSelect = TargetComboEditingDone
+  end
+  object OverwriteCheck: TCheckBox
+    Left = 164
+    Height = 21
+    Top = 156
+    Width = 220
+    Caption = 'Overwrite the existing database'
+    TabOrder = 5
+  end
+  object CloseConnectionsCheck: TCheckBox
+    Left = 164
+    Height = 21
+    Top = 182
+    Width = 380
+    Caption = 'Disconnect other users from it first (their unsaved work is lost)'
+    TabOrder = 6
+  end
+  object FilesLbl: TLabel
+    Left = 12
+    Height = 17
+    Top = 214
+    Width = 250
+    Caption = 'Files (the "Restore to" paths can be changed):'
+  end
+  object FilesGrid: TStringGrid
+    Left = 12
+    Height = 150
+    Top = 236
+    Width = 756
+    Anchors = [akTop, akLeft, akRight, akBottom]
+    AutoFillColumns = True
+    ColCount = 3
+    Columns = <    
+      item
+        ReadOnly = True
+        SizePriority = 0
+        Title.Caption = 'Logical name'
+        Width = 200
+      end    
+      item
+        ReadOnly = True
+        SizePriority = 0
+        Title.Caption = 'Type'
+        Width = 50
+      end    
+      item
+        Title.Caption = 'Restore to'
+        Width = 500
+      end>
+    FixedCols = 0
+    Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing, goEditing, goSmoothScroll]
+    RowCount = 1
+    TabOrder = 7
+  end
+  object LogMemo: TMemo
+    Left = 12
+    Height = 120
+    Top = 396
+    Width = 756
+    Anchors = [akLeft, akRight, akBottom]
+    ReadOnly = True
+    ScrollBars = ssAutoVertical
+    TabOrder = 8
+  end
+  object ProgressBar1: TProgressBar
+    Left = 12
+    Height = 20
+    Top = 526
+    Width = 756
+    Anchors = [akLeft, akRight, akBottom]
+    TabOrder = 9
+  end
+  object RestoreBtn: TButton
+    Left = 548
+    Height = 32
+    Top = 556
+    Width = 107
+    Anchors = [akRight, akBottom]
+    Caption = 'Restore'
+    TabOrder = 10
+    OnClick = RestoreBtnClick
+  end
+  object CloseBtn: TButton
+    Left = 661
+    Height = 32
+    Top = 556
+    Width = 107
+    Anchors = [akRight, akBottom]
+    Cancel = True
+    Caption = 'Close'
+    ModalResult = 2
+    TabOrder = 11
+  end
+  object OpenDialog1: TOpenDialog
+    Title = 'Select backup file'
+    Filter = 'SQL Server backup|*.bak|All Files|*'
+    Left = 40
+    Top = 280
+  end
+  object ProgressTimer: TTimer
+    Enabled = False
+    Interval = 250
+    OnTimer = ProgressTimerTimer
+    Left = 120
+    Top = 280
+  end
+end

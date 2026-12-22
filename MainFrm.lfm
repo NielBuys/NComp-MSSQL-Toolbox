@@ -1554,6 +1554,13 @@ object MainForm: TMainForm
         OnClick = TablesDirectoryMenuItemClick
       end
     end
+    object DatabaseMnu: TMenuItem
+      Caption = 'Database'
+      object RestoreDatabaseMnu: TMenuItem
+        Caption = 'Restore Database...'
+        OnClick = RestoreDatabaseMnuClick
+      end
+    end
     object File1: TMenuItem
       Caption = 'Help'
       object About1: TMenuItem
