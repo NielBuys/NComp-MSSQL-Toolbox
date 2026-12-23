@@ -1532,6 +1532,10 @@ object MainForm: TMainForm
         Caption = 'Save Current Connection...'
         OnClick = SaveConnectionMnuClick
       end
+      object SaveConnectionNoDBMnu: TMenuItem
+        Caption = 'Save Current Connection Without Database...'
+        OnClick = SaveConnectionMnuClick
+      end
       object DeleteConnectionMnu: TMenuItem
         Caption = 'Delete Saved Connection'
       end

@@ -354,7 +354,7 @@ procedure TMySQLRestoreThread.Execute;
 begin
   try
     { The client library wants a connection to be opened on the thread that uses it. }
-    FConnection.Close;
+    FConnection.Close(True);
     FConnection.Open;
     PrepareTarget;
     RunDump;
@@ -364,7 +364,7 @@ begin
   end;
   { Drops the settings the dump made for its session. }
   try
-    FConnection.Close;
+    FConnection.Close(True);
   except
     { The connection is opened again when it is needed. }
   end;
@@ -388,6 +388,9 @@ end;
 
 destructor TRestoreDatabaseForm.Destroy;
 begin
+  { Forced, so that a connection the server has dropped does not stop the window closing. }
+  if Assigned(FConnection) then
+    FConnection.Close(True);
   FreeAndNil(FSetNames);
   inherited Destroy;
 end;
@@ -907,8 +910,8 @@ begin
 
   { This app's own connections may be using the database. The main form opens them again. }
   FRestoreStarted := True;
-  CurrentFromConnection.Close;
-  CurrentToConnection.Close;
+  CurrentFromConnection.Close(True);
+  CurrentToConnection.Close(True);
 
   FTargetName := Target;
   RestorePercent := 0;

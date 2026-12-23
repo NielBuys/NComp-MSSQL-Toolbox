@@ -29,6 +29,7 @@ type
     ExportResultsettoCSV: TMenuItem;
     ConnectionsMnu: TMenuItem;
     SaveConnectionMnu: TMenuItem;
+    SaveConnectionNoDBMnu: TMenuItem;
     DeleteConnectionMnu: TMenuItem;
     ConnectionsSepMnu: TMenuItem;
     DatabaseMnu: TMenuItem;
@@ -359,8 +360,9 @@ end;
 
 procedure TMainForm.ConnecttoServerBtnClick(Sender: TObject);
 var
-          s: String;
+          MissingDB: String;
 begin
+      MissingDB := '';
       If ConnecttoServerBtn.Caption = 'Disconnect' then
       begin
           CloseConnections();
@@ -373,7 +375,7 @@ begin
           try
             if (SQLTypeSelect.ItemIndex = 0) then
             begin
-                 Dataform.FromConnection.Close;
+                 Dataform.FromConnection.Close(True);
                  Dataform.FromConnection.Params.Clear;
                  Dataform.FromConnection.UserName := FromUserName.Text;
                  Dataform.FromConnection.Password := FromPassword.Text;
@@ -390,7 +392,7 @@ begin
             end
             else if (SQLTypeSelect.ItemIndex = 1) then
             begin
-               Dataform.FromMySQL80Connection.Close;
+               Dataform.FromMySQL80Connection.Close(True);
                Dataform.FromMySQL80Connection.Params.Clear;
                Dataform.FromMySQL80Connection.UserName := FromUserName.Text;
                Dataform.FromMySQL80Connection.Password := FromPassword.Text;
@@ -415,7 +417,7 @@ begin
                  ShowMessage('Select a SQLite database file first (use Browse).');
                  Exit;
                end;
-               Dataform.FromSQLite3Connection.Close;
+               Dataform.FromSQLite3Connection.Close(True);
                Dataform.FromSQLite3Connection.DatabaseName := FromServerName.Text;
                Dataform.FromTransaction.DataBase := Dataform.FromSQLite3Connection;
                Dataform.FromSQLite3Connection.Transaction := Dataform.FromTransaction;
@@ -433,6 +435,8 @@ begin
             if FPendingDBName <> '' then
             begin
                  LastFromDB := FromDBCombo.Items.IndexOf(FPendingDBName);
+                 if LastFromDB < 0 then
+                   MissingDB := FPendingDBName;
                  FPendingDBName := '';
             end;
             If (LastFromDB < FromDBCombo.Items.Count) and (LastFromDB >= 0) then
@@ -442,6 +446,13 @@ begin
             end;
             setQueryConnections();
             ConnecttoServerBtn.Caption := 'Disconnect';
+            { Queries still run without a selected database, so do not let this pass unnoticed. }
+            if MissingDB <> '' then
+              MessageDlg('Database not found', 'Connected, but the database "' + MissingDB +
+                '" is not in this server''s database list. It may have been renamed or removed, or you may not have access to it.' +
+                LineEnding + LineEnding +
+                'No database is selected. Until you select one, queries run in the server''s default database.',
+                mtWarning, [mbOK], 0);
           except
           begin
             ShowMessage('Unable to connect to SQL Server!');
@@ -511,7 +522,8 @@ begin
        exit;
      end;
      DBName := '';
-     if (FromDBCombo.ItemIndex >= 0) and (FromDBCombo.ItemIndex < FromDBCombo.Items.Count) then
+     if (Sender <> SaveConnectionNoDBMnu) and
+        (FromDBCombo.ItemIndex >= 0) and (FromDBCombo.ItemIndex < FromDBCombo.Items.Count) then
        DBName := FromDBCombo.Items[FromDBCombo.ItemIndex];
 
      if SQLTypeSelect.ItemIndex = 2 then
@@ -623,31 +635,34 @@ begin
        FromServerName.Text := OpenDialog1.FileName;
 end;
 
+{ Closing rolls back the open transaction first, which fails when the server has dropped the
+  connection. Close(True) ignores that failure; a plain Close raises it and leaves the
+  connection marked as open, so it can never be closed or opened again. }
 procedure TMainForm.CloseConnections();
 begin
      if (Dataform.FromConnection.Connected) then
      begin
-       Dataform.FromConnection.Close;
+       Dataform.FromConnection.Close(True);
      end;
      if (Dataform.ToConnection.Connected) then
      begin
-       Dataform.ToConnection.Close;
+       Dataform.ToConnection.Close(True);
      end;
      if (Dataform.ToMySQL80Connection.Connected) then
      begin
-       Dataform.ToMySQL80Connection.Close;
+       Dataform.ToMySQL80Connection.Close(True);
      end;
      if (Dataform.FromMySQL80Connection.Connected) then
      begin
-       Dataform.FromMySQL80Connection.Close;
+       Dataform.FromMySQL80Connection.Close(True);
      end;
      if (Dataform.FromSQLite3Connection.Connected) then
      begin
-       Dataform.FromSQLite3Connection.Close;
+       Dataform.FromSQLite3Connection.Close(True);
      end;
      if (Dataform.ToSQLite3Connection.Connected) then
      begin
-       Dataform.ToSQLite3Connection.Close;
+       Dataform.ToSQLite3Connection.Close(True);
      end;
      CurrentFromConnection := nil;
      CurrentToConnection := nil;
@@ -692,7 +707,7 @@ end;
 procedure TMainForm.ReopenConnection(const ADatabase: String);
 begin
      try
-       CurrentFromConnection.Close;
+       CurrentFromConnection.Close(True);
        if DBConnectionType = 'mysql' then
          CurrentFromConnection.DatabaseName := 'information_schema'
        else
@@ -752,13 +767,13 @@ begin
             s := FromDBCombo.Items[FromDBCombo.ItemIndex];
             if (DBConnectionType = 'mssql') then
             begin
-              Dataform.FromConnection.Close;
+              Dataform.FromConnection.Close(True);
               Dataform.FromConnection.DatabaseName := s;
               Dataform.FromConnection.Open;
             end
             else if (DBConnectionType = 'mysql') then
             begin
-              Dataform.FromMySQL80Connection.Close;
+              Dataform.FromMySQL80Connection.Close(True);
               Dataform.FromMySQL80Connection.DatabaseName := s;
               Dataform.FromMySQL80Connection.Open;
             end
@@ -2764,7 +2779,7 @@ begin
           try
             If (DBConnectionType = 'mssql') then
             begin
-              Dataform.ToConnection.Close;
+              Dataform.ToConnection.Close(True);
               Dataform.ToConnection.Params.Clear;
               Dataform.ToConnection.DatabaseName :=  ToDatabase.Text;
               Dataform.ToConnection.UserName := ToUserName.Text;
@@ -2774,7 +2789,7 @@ begin
             end
             else If (DBConnectionType = 'mysql') then
             begin
-              Dataform.ToMySQL80Connection.Close;
+              Dataform.ToMySQL80Connection.Close(True);
               Dataform.ToMySQL80Connection.Params.Clear;
               Dataform.ToMySQL80Connection.UserName := ToUserName.Text;
               Dataform.ToMySQL80Connection.Password := ToPassword.Text;
@@ -2786,7 +2801,7 @@ begin
             else If (DBConnectionType = 'sqlite') then
             begin
               { SQLite compare target: 'To Database' holds the second file path. }
-              Dataform.ToSQLite3Connection.Close;
+              Dataform.ToSQLite3Connection.Close(True);
               Dataform.ToSQLite3Connection.DatabaseName := ToDatabase.Text;
               Dataform.ToSQLite3Connection.Transaction := Dataform.ToTransaction;
               Dataform.ToSQLite3Connection.Open;
@@ -2798,7 +2813,7 @@ begin
           except
           begin
             ShowMessage('Unable to run query on To Server');
-            Dataform.ToConnection.Close;
+            Dataform.ToConnection.Close(True);
           end;
           raise;
           end;
